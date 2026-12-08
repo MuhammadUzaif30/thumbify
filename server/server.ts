@@ -3,6 +3,7 @@ import express, { Request, Response, NextFunction } from "express";
 import cors from "cors";
 import session from "express-session";
 import MongoStore from "connect-mongo";
+import mongoose from "mongoose";
 import connectDB from "./configs/db.js";
 import AuthRouter from "./routes/AuthRoutes.js";
 import ThumbnailRouter from "./routes/ThumbnailRoutes.js";
@@ -28,6 +29,22 @@ app.use(cors({
 
 app.use(express.json());
 app.use("/images", express.static("images"));
+
+// Health check for load balancers / orchestrators. Registered before the session
+// middleware so probes never touch the session store.
+const DB_STATES: Record<number, string> = {
+    0: "disconnected",
+    1: "connected",
+    2: "connecting",
+    3: "disconnecting",
+};
+app.get("/health", (req: Request, res: Response) => {
+    const state = mongoose.connection.readyState as number;
+    if (state === 1) {
+        return res.status(200).json({ status: "ok", db: "connected" });
+    }
+    return res.status(503).json({ status: "error", db: DB_STATES[state] ?? "unknown" });
+});
 
 app.use(session({
     secret: process.env.SESSION_SECRET as string,
