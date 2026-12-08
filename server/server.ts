@@ -1,4 +1,5 @@
 import "dotenv/config";
+import "./configs/env.js";
 import express, { Request, Response, NextFunction } from "express";
 import cors from "cors";
 import session from "express-session";
