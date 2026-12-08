@@ -135,7 +135,12 @@ export const deleteThumbnail = async (req: Request, res: Response, next: NextFun
             return res.status(401).json({ message: "Unauthorized" });
         }
 
-        const thumbnail = await Thumbnail.findOneAndDelete({ _id: id, userId });
+        // Soft delete: keep the record (it still counts toward the daily quota)
+        // but hide it from the user. Records without the field count as not deleted.
+        const thumbnail = await Thumbnail.findOneAndUpdate(
+            { _id: id, userId, deletedAt: null },
+            { $set: { deletedAt: new Date() } }
+        );
         if (!thumbnail) {
             return res.status(404).json({ message: "Thumbnail not found" });
         }

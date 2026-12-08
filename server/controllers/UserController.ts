@@ -8,7 +8,7 @@ export const getUsersThumbnails = async (req: Request, res: Response, next: Next
     const { userId } = req.session;
     if (!userId) return res.status(401).json({ message: "Unauthorized" });
 
-    const thumbnails = await Thumbnail.find({ userId }).sort({ createdAt: -1 });
+    const thumbnails = await Thumbnail.find({ userId, deletedAt: null }).sort({ createdAt: -1 });
     res.json({ thumbnails });
   } catch (error) {
     next(error);
@@ -26,7 +26,7 @@ export const getThumbnailById = async (req: Request, res: Response, next: NextFu
       return res.status(400).json({ message: "Invalid thumbnail id" });
     }
 
-    const thumbnail = await Thumbnail.findOne({ userId, _id: id });
+    const thumbnail = await Thumbnail.findOne({ userId, _id: id, deletedAt: null });
     if (!thumbnail) return res.status(404).json({ message: "Thumbnail not found" });
 
     res.json({ thumbnail });
