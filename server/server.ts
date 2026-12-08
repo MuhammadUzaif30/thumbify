@@ -112,9 +112,36 @@ const start = async () => {
     }
 
     const port = process.env.PORT || 3000;
-    app.listen(port, () => {
+    const server = app.listen(port, () => {
         console.log(`Server is listening on port ${port}`);
     });
+
+    // Graceful shutdown: stop accepting connections, let in-flight requests
+    // finish, close the DB connection, then exit. Force-exit after 10s.
+    let shuttingDown = false;
+    const shutdown = (signal: string) => {
+        if (shuttingDown) return;
+        shuttingDown = true;
+        console.log(`${signal} received, shutting down gracefully...`);
+
+        setTimeout(() => {
+            console.error("Graceful shutdown timed out, forcing exit");
+            process.exit(1);
+        }, 10_000).unref();
+
+        server.close(async (err) => {
+            if (err) console.error("Error closing HTTP server:", err);
+            try {
+                await mongoose.disconnect();
+            } catch (dbErr) {
+                console.error("Error disconnecting from MongoDB:", dbErr);
+            }
+            process.exit(err ? 1 : 0);
+        });
+    };
+
+    process.on("SIGTERM", () => shutdown("SIGTERM"));
+    process.on("SIGINT", () => shutdown("SIGINT"));
 };
 
 start();
