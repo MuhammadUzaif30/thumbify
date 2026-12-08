@@ -2,6 +2,7 @@ import "dotenv/config";
 import "./configs/env.js";
 import express, { Request, Response, NextFunction } from "express";
 import cors from "cors";
+import helmet from "helmet";
 import session from "express-session";
 import MongoStore from "connect-mongo";
 import mongoose from "mongoose";
@@ -23,6 +24,15 @@ const isProd = process.env.NODE_ENV === "production";
 
 // needed behind Vercel's proxy so secure cookies and https URLs work
 app.set("trust proxy", 1);
+
+// Security headers. Cross-Origin-Resource-Policy is "same-site" (helmet's default
+// is "same-origin") so the client can display /images/* both in dev
+// (localhost:5173 -> localhost:3000) and in production (one domain).
+// HSTS keeps helmet's default (1 year, includeSubDomains) without preload.
+app.use(helmet({
+    crossOriginResourcePolicy: { policy: "same-site" },
+    strictTransportSecurity: { maxAge: 365 * 24 * 60 * 60, includeSubDomains: true, preload: false },
+}));
 
 app.use(cors({
     origin: ["http://localhost:5173", process.env.CLIENT_URL].filter(Boolean) as string[],
