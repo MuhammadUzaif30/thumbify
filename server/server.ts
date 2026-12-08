@@ -32,17 +32,6 @@ app.use(cors({
 app.use(express.json());
 app.use("/images", express.static("images"));
 
-// Serverless: make sure the DB is connected before handling any request.
-// connectDB() must be safe to call many times (see the guard in configs/db.ts).
-app.use(async (req: Request, res: Response, next: NextFunction) => {
-    try {
-        await connectDB();
-        next();
-    } catch (err) {
-        next(err);
-    }
-});
-
 app.use(session({
     secret: process.env.SESSION_SECRET as string,
     resave: false,
@@ -68,12 +57,21 @@ app.use("/api/auth", AuthRouter);
 app.use("/api/thumbnail", ThumbnailRouter);
 app.use("/api/user", UserRouter);
 
-// Only start a listener locally. On Vercel the platform calls the exported app.
-if (!process.env.VERCEL) {
-    const port = process.env.PORT || 3000 ;
-    app.listen(port, () => {
-        console.log(`Server is running at http://localhost:${port}`);
-    });
-}
+// Connect to MongoDB once, then start listening. Exit if the DB is unreachable.
+const start = async () => {
+    try {
+        await connectDB();
+    } catch (err) {
+        console.error("Failed to connect to MongoDB, exiting:", err);
+        process.exit(1);
+    }
 
-export default app; 
+    const port = process.env.PORT || 3000;
+    app.listen(port, () => {
+        console.log(`Server is listening on port ${port}`);
+    });
+};
+
+start();
+
+export default app;
