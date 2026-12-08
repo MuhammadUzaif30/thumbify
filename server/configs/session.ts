@@ -10,10 +10,10 @@ export const SESSION_MAX_AGE_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 export const sessionCookieOptions: CookieOptions = {
     path: "/",
     httpOnly: true,
+    // HTTPS-only in production (needs TRUST_PROXY set correctly behind a TLS-terminating proxy)
     secure: isProd,
-    // frontend and backend are on different *.vercel.app domains,
-    // so in production the cookie must be "none" (requires secure: true)
-    sameSite: isProd ? "none" : "lax",
+    // the app is served from one domain in production, so lax works everywhere
+    sameSite: "lax",
 };
 
 /** Issue a new session id (prevents session fixation). Call before storing login state. */

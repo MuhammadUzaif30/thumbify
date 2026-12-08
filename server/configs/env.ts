@@ -30,3 +30,19 @@ if (!Number.isInteger(dailyLimit) || dailyLimit < 1) {
 }
 
 export const DAILY_GENERATION_LIMIT = dailyLimit;
+
+// Express "trust proxy" setting, so req.ip / req.secure / req.protocol reflect the
+// real client behind load balancers. Accepts:
+//   a hop count ("1" = one proxy, e.g. an ALB; "2" = CloudFront -> ALB),
+//   "true" / "false", or a comma-separated list of IPs/subnets ("loopback, 10.0.0.0/8").
+// Defaults to 1. Avoid "true": clients could then spoof their IP and bypass rate limits.
+const parseTrustProxy = (raw: string | undefined): boolean | number | string => {
+    const value = raw?.trim();
+    if (!value) return 1;
+    if (value === "true") return true;
+    if (value === "false") return false;
+    if (/^\d+$/.test(value)) return Number(value);
+    return value;
+};
+
+export const TRUST_PROXY = parseTrustProxy(process.env.TRUST_PROXY);
