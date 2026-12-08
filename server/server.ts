@@ -1,5 +1,5 @@
 import "dotenv/config";
-import "./configs/env.js";
+import { TRUST_PROXY } from "./configs/env.js";
 import express, { Request, Response, NextFunction } from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -23,8 +23,15 @@ declare module "express-session" {
 const app = express();
 const isProd = process.env.NODE_ENV === "production";
 
-// needed behind Vercel's proxy so secure cookies and https URLs work
-app.set("trust proxy", 1);
+// Configurable via TRUST_PROXY (default 1 hop). Needed behind a load balancer so
+// secure cookies, https URLs and per-IP rate limits work.
+app.set("trust proxy", TRUST_PROXY);
+
+// The local Vite dev server is only allowed outside production.
+const allowedOrigins = [
+    ...(isProd ? [] : ["http://localhost:5173"]),
+    process.env.CLIENT_URL,
+].filter(Boolean) as string[];
 
 // Security headers. Cross-Origin-Resource-Policy is "same-site" (helmet's default
 // is "same-origin") so the client can display /images/* both in dev
@@ -36,7 +43,7 @@ app.use(helmet({
 }));
 
 app.use(cors({
-    origin: ["http://localhost:5173", process.env.CLIENT_URL].filter(Boolean) as string[],
+    origin: allowedOrigins,
     credentials: true,
 }));
 
