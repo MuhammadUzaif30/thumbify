@@ -1,8 +1,8 @@
-import { Request, Response } from "express";
+import { NextFunction, Request, Response } from "express";
 import User from "../models/User.js";
 import bcrypt from "bcrypt";
 
-export const registerUser = async (req: Request, res: Response) => {
+export const registerUser = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { name, email, password } = req.body;
 
@@ -28,13 +28,12 @@ export const registerUser = async (req: Request, res: Response) => {
             message: "Account created successfully",
             user: { _id: newUser._id, name: newUser.name, email: newUser.email },
         });
-    } catch (error: any) {
-        console.log(error);
-        res.status(500).json({ message: error.message });
+    } catch (error) {
+        next(error);
     }
 };
 
-export const loginUser = async (req: Request, res: Response) => {
+export const loginUser = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { email, password } = req.body;
 
@@ -55,24 +54,22 @@ export const loginUser = async (req: Request, res: Response) => {
             message: "Login successful",
             user: { _id: user._id, name: user.name, email: user.email },
         });
-    } catch (error: any) {
-        console.log(error);
-        res.status(500).json({ message: error.message });
+    } catch (error) {
+        next(error);
     }
 };
 
-export const logoutUser = (req: Request, res: Response) => {
+export const logoutUser = (req: Request, res: Response, next: NextFunction) => {
     req.session.destroy((error: any) => {
         if (error) {
-            console.log(error);
-            return res.status(500).json({ message: error.message });
+            return next(error);
         }
         res.clearCookie("connect.sid");
         return res.json({ message: "Logout successful" });
     });
 };
 
-export const verifyUser = async (req: Request, res: Response) => {
+export const verifyUser = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { userId } = req.session;
         if (!userId) {
@@ -84,8 +81,7 @@ export const verifyUser = async (req: Request, res: Response) => {
             return res.status(401).json({ message: "Invalid user" });
         }
         return res.json({ user });
-    } catch (error: any) {
-        console.log(error);
-        res.status(500).json({ message: error.message });
+    } catch (error) {
+        next(error);
     }
 };

@@ -71,6 +71,36 @@ app.use("/api/auth", AuthRouter);
 app.use("/api/thumbnail", ThumbnailRouter);
 app.use("/api/user", UserRouter);
 
+// 404 for unmatched routes
+app.use((req: Request, res: Response) => {
+    res.status(404).json({ message: "Not found" });
+});
+
+// Central error handler: log full details server-side, never leak internal
+// messages to clients. Only 4xx errors (e.g. malformed JSON body) expose a message.
+app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+    if (res.headersSent) {
+        return next(err);
+    }
+
+    let status = Number(err?.status ?? err?.statusCode);
+    if (!Number.isInteger(status) || status < 400 || status > 599) {
+        status = 500;
+    }
+
+    let message = status < 500 && err?.message ? String(err.message) : "Internal server error";
+    if (err instanceof mongoose.Error.CastError) {
+        status = 400;
+        message = "Invalid id";
+    }
+
+    if (status >= 500) {
+        console.error(`${req.method} ${req.originalUrl} failed:`, err);
+    }
+
+    res.status(status).json({ message });
+});
+
 // Connect to MongoDB once, then start listening. Exit if the DB is unreachable.
 const start = async () => {
     try {
