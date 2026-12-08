@@ -1,4 +1,4 @@
-import { Request, Response } from "express";
+import { NextFunction, Request, Response } from "express";
 import fs from "fs";
 import path from "path";
 import Thumbnail from "../models/Thumbnail.js";
@@ -29,7 +29,7 @@ const colorSchemeDescriptions = {
 
 const IMAGES_DIR = "images";
 
-export const generateThumbnail = async (req: Request, res: Response) => {
+export const generateThumbnail = async (req: Request, res: Response, next: NextFunction) => {
     let thumbnailId: string | undefined;
 
     try {
@@ -112,19 +112,21 @@ export const generateThumbnail = async (req: Request, res: Response) => {
             message: "Thumbnail generated",
             thumbnail,
         });
-    } catch (error: any) {
-        console.error("generateThumbnail error:", error);
-
+    } catch (error) {
         // remove the failed record so no empty cards are left behind
         if (thumbnailId) {
-            await Thumbnail.findByIdAndDelete(thumbnailId);
+            try {
+                await Thumbnail.findByIdAndDelete(thumbnailId);
+            } catch (cleanupError) {
+                console.error("Failed to remove failed thumbnail record:", cleanupError);
+            }
         }
 
-        return res.status(500).json({ message: error.message || "Something went wrong" });
+        return next(error);
     }
 };
 
-export const deleteThumbnail = async (req: Request, res: Response) => {
+export const deleteThumbnail = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { id } = req.params;
         const { userId } = req.session;
@@ -148,7 +150,7 @@ export const deleteThumbnail = async (req: Request, res: Response) => {
         }
 
         return res.json({ message: "Thumbnail deleted successfully" });
-    } catch (error: any) {
-        return res.status(500).json({ message: error.message || "Something went wrong" });
+    } catch (error) {
+        return next(error);
     }
 };
