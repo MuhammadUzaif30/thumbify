@@ -78,7 +78,7 @@ export const verifyUser = async (req: Request, res: Response, next: NextFunction
             return res.status(401).json({ message: "Not logged in" });
         }
 
-        const user = await User.findById(userId).select("-password");
+        const user = await User.findById(userId); // password is select:false
         if (!user) {
             return res.status(401).json({ message: "Invalid user" });
         }
