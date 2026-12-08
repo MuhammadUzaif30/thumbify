@@ -8,6 +8,7 @@ import MongoStore from "connect-mongo";
 import mongoose from "mongoose";
 import connectDB from "./configs/db.js";
 import { apiLimiter } from "./configs/rateLimits.js";
+import { SESSION_COOKIE_NAME, SESSION_MAX_AGE_MS, sessionCookieOptions } from "./configs/session.js";
 import AuthRouter from "./routes/AuthRoutes.js";
 import ThumbnailRouter from "./routes/ThumbnailRoutes.js";
 import UserRouter from "./routes/UserRoutes.js";
@@ -59,16 +60,11 @@ app.get("/health", (req: Request, res: Response) => {
 });
 
 app.use(session({
+    name: SESSION_COOKIE_NAME,
     secret: process.env.SESSION_SECRET as string,
     resave: false,
     saveUninitialized: false,
-    cookie: {
-        maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days
-        secure: isProd,
-        // frontend and backend are on different *.vercel.app domains,
-        // so in production the cookie must be "none" (requires secure: true)
-        sameSite: isProd ? "none" : "lax",
-    },
+    cookie: { ...sessionCookieOptions, maxAge: SESSION_MAX_AGE_MS },
     store: MongoStore.create({
         mongoUrl: process.env.MONGO_URI as string,
         collectionName: "sessions",
