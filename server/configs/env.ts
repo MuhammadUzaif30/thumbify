@@ -19,4 +19,14 @@ if (missing.length > 0) {
     process.exit(1);
 }
 
-export {};
+// Optional: max thumbnails a user may generate per UTC day (default 10).
+const rawDailyLimit = process.env.DAILY_GENERATION_LIMIT?.trim();
+const dailyLimit = rawDailyLimit ? Number(rawDailyLimit) : 10;
+if (!Number.isInteger(dailyLimit) || dailyLimit < 1) {
+    console.error(
+        `Invalid DAILY_GENERATION_LIMIT "${rawDailyLimit}": must be a positive integer.`
+    );
+    process.exit(1);
+}
+
+export const DAILY_GENERATION_LIMIT = dailyLimit;

@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from "express";
 import fs from "fs";
 import path from "path";
 import Thumbnail from "../models/Thumbnail.js";
+import { DAILY_GENERATION_LIMIT } from "../configs/env.js";
 
 const stylePrompts = {
     "Bold & Graphic":
@@ -49,6 +50,20 @@ export const generateThumbnail = async (req: Request, res: Response, next: NextF
 
         if (!title || !style || !(style in stylePrompts)) {
             return res.status(400).json({ message: "Valid title and style are required" });
+        }
+
+        // Daily quota: count everything created since midnight UTC, including
+        // soft-deleted thumbnails, so deleting does not give generations back.
+        const startOfUtcDay = new Date();
+        startOfUtcDay.setUTCHours(0, 0, 0, 0);
+        const generatedToday = await Thumbnail.countDocuments({
+            userId,
+            createdAt: { $gte: startOfUtcDay },
+        });
+        if (generatedToday >= DAILY_GENERATION_LIMIT) {
+            return res.status(429).json({
+                message: `Daily limit of ${DAILY_GENERATION_LIMIT} thumbnails reached. Try again tomorrow (resets at midnight UTC).`,
+            });
         }
 
         const thumbnail = await Thumbnail.create({
