@@ -6,6 +6,7 @@ import session from "express-session";
 import MongoStore from "connect-mongo";
 import mongoose from "mongoose";
 import connectDB from "./configs/db.js";
+import { apiLimiter } from "./configs/rateLimits.js";
 import AuthRouter from "./routes/AuthRoutes.js";
 import ThumbnailRouter from "./routes/ThumbnailRoutes.js";
 import UserRouter from "./routes/UserRoutes.js";
@@ -68,6 +69,7 @@ app.get("/", (req: Request, res: Response) => {
     res.send("Server is Live!");
 });
 
+app.use("/api", apiLimiter);
 app.use("/api/auth", AuthRouter);
 app.use("/api/thumbnail", ThumbnailRouter);
 app.use("/api/user", UserRouter);
