@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import User from "../models/User.js";
 import bcrypt from "bcrypt";
+import { regenerateSession, SESSION_COOKIE_NAME, sessionCookieOptions } from "../configs/session.js";
 
 export const registerUser = async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -18,6 +19,8 @@ export const registerUser = async (req: Request, res: Response, next: NextFuncti
         const newUser = new User({ name, email, password: hashedPassword });
         await newUser.save();
 
+        // new session id on login state change (prevents session fixation)
+        await regenerateSession(req);
         req.session.isLoggedIn = true;
         req.session.userId = newUser._id.toString();
 
@@ -44,6 +47,8 @@ export const loginUser = async (req: Request, res: Response, next: NextFunction)
             return res.status(400).json({ message: "Invalid email or password" });
         }
 
+        // new session id on login state change (prevents session fixation)
+        await regenerateSession(req);
         req.session.isLoggedIn = true;
         req.session.userId = user._id.toString();
 
@@ -61,7 +66,7 @@ export const logoutUser = (req: Request, res: Response, next: NextFunction) => {
         if (error) {
             return next(error);
         }
-        res.clearCookie("connect.sid");
+        res.clearCookie(SESSION_COOKIE_NAME, sessionCookieOptions);
         return res.json({ message: "Logout successful" });
     });
 };
