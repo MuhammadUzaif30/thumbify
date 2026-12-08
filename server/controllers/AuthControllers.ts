@@ -4,11 +4,8 @@ import bcrypt from "bcrypt";
 
 export const registerUser = async (req: Request, res: Response, next: NextFunction) => {
     try {
+        // validated and normalized by the registerSchema middleware
         const { name, email, password } = req.body;
-
-        if (!name || !email || !password) {
-            return res.status(400).json({ message: "All fields are required" });
-        }
 
         const user = await User.findOne({ email });
         if (user) {

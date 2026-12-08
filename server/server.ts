@@ -92,7 +92,9 @@ app.use((err: any, req: Request, res: Response, next: NextFunction) => {
     }
 
     let message = status < 500 && err?.message ? String(err.message) : "Internal server error";
-    if (err instanceof mongoose.Error.CastError) {
+    if (err?.type === "entity.parse.failed") {
+        message = "Malformed JSON body";
+    } else if (err instanceof mongoose.Error.CastError) {
         status = 400;
         message = "Invalid id";
     }

@@ -1,12 +1,37 @@
 import mongoose, { Document } from "mongoose";
 
+// Single source of truth for the allowed values (used by the schema,
+// the controller's prompt maps and the request validation).
+export const THUMBNAIL_STYLES = [
+    "Bold & Graphic",
+    "Tech/Futuristic",
+    "Minimalist",
+    "Photorealistic",
+    "Illustrated",
+] as const;
+export const ASPECT_RATIOS = ["16:9", "1:1", "9:16"] as const;
+export const COLOR_SCHEMES = [
+    "vibrant",
+    "sunset",
+    "forest",
+    "neon",
+    "purple",
+    "monochrome",
+    "ocean",
+    "pastel",
+] as const;
+
+export type ThumbnailStyle = (typeof THUMBNAIL_STYLES)[number];
+export type AspectRatio = (typeof ASPECT_RATIOS)[number];
+export type ColorScheme = (typeof COLOR_SCHEMES)[number];
+
 export interface IThumbnail extends Document {
     userId: string;
     title: string;
     description?: string;
-    style: "Bold & Graphic" | "Tech/Futuristic" | "Minimalist" | "Photorealistic" | "Illustrated";
-    aspect_ratio?: "16:9" | "1:1" | "9:16";
-    color_scheme?: "vibrant" | "sunset" | "forest" | "neon" | "purple" | "monochrome" | "ocean" | "pastel";
+    style: ThumbnailStyle;
+    aspect_ratio?: AspectRatio;
+    color_scheme?: ColorScheme;
     text_overlay?: boolean;
     image_url?: string;
     prompt_used?: string;
@@ -25,16 +50,16 @@ const ThumbnailSchema = new mongoose.Schema<IThumbnail>(
         style: {
             type: String,
             required: true,
-            enum: ["Bold & Graphic", "Tech/Futuristic", "Minimalist", "Photorealistic", "Illustrated"],
+            enum: THUMBNAIL_STYLES,
         },
         aspect_ratio: {
             type: String,
-            enum: ["16:9", "1:1", "9:16"],
+            enum: ASPECT_RATIOS,
             default: "16:9",
         },
         color_scheme: {
             type: String,
-            enum: ["vibrant", "sunset", "forest", "neon", "purple", "monochrome", "ocean", "pastel"],
+            enum: COLOR_SCHEMES,
         },
         text_overlay: { type: Boolean, default: false },
         image_url: { type: String, default: "" },

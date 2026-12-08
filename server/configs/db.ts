@@ -1,5 +1,9 @@
 import mongoose from "mongoose";
 
+// Defend against query selector injection: nested objects with $-prefixed keys
+// in query filters are wrapped in $eq. Use mongoose.trusted() for intentional operators.
+mongoose.set("sanitizeFilter", true);
+
 // Register connection listeners once, at module load (not on every connect call).
 mongoose.connection.on("connected", () => console.log("MongoDB connected"));
 mongoose.connection.on("disconnected", () => console.warn("MongoDB disconnected"));
