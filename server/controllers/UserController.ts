@@ -1,5 +1,4 @@
 import { NextFunction, Request, Response } from "express";
-import mongoose from "mongoose";
 import Thumbnail from "../models/Thumbnail.js";
 
 // Get all thumbnails of the logged-in user
@@ -21,10 +20,8 @@ export const getThumbnailById = async (req: Request, res: Response, next: NextFu
     const { userId } = req.session;
     const { id } = req.params;
 
+    // id format is checked by the idParamSchema middleware
     if (!userId) return res.status(401).json({ message: "Unauthorized" });
-    if (!mongoose.isValidObjectId(id)) {
-      return res.status(400).json({ message: "Invalid thumbnail id" });
-    }
 
     const thumbnail = await Thumbnail.findOne({ userId, _id: id, deletedAt: null });
     if (!thumbnail) return res.status(404).json({ message: "Thumbnail not found" });
