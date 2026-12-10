@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import SoftBackdop from "../components/SoftBackdop"
-import { colorSchemes, type AspectRatio, type IThumbnail, type ThumbnailStyle } from "../../assets/assets"
+import { colorSchemes, thumbnailStyles, type AspectRatio, type IThumbnail, type ThumbnailStyle } from "../../assets/assets"
 import AspectRatioSelector from "../components/AspectRatioSelector"
 import StyleSelector from "../components/StyleSelector"
 import ColorSchemeSelector from "../components/ColorSchemeSelector"
@@ -9,6 +9,13 @@ import PreviewPanel from "../components/PreviewPanel"
 import { useAuth } from "../context/AuthContext"
 import api from "../configs/api"
 import toast from "react-hot-toast"
+import { LightbulbIcon, ShuffleIcon } from "lucide-react"
+import UsageMeter from "../components/UsageMeter"
+import { useUsage } from "../hooks/useUsage"
+import { ideas, type IIdea } from "../data/ideas"
+
+const pickRandom = <T,>(items: readonly T[]): T => items[Math.floor(Math.random() * items.length)]
+const shuffled = <T,>(items: readonly T[]): T[] => [...items].sort(() => Math.random() - 0.5)
 
 const Generate = () => {
     const navigate = useNavigate()
@@ -26,6 +33,23 @@ const Generate = () => {
     const [style, setStyle] = useState<ThumbnailStyle>("Bold & Graphic")
 
     const [styleDropdownOpen, setStyleDropdownOpen] = useState(false)
+
+    const { usage, refresh: refreshUsage } = useUsage()
+    const limitReached = usage?.remaining === 0
+    // A few random ideas to show as chips, picked once per visit
+    const [ideaChips] = useState<IIdea[]>(() => shuffled(ideas).slice(0, 4))
+
+    const applyIdea = (idea: IIdea) => {
+        setTitle(idea.title)
+        setAdditionalDetails(idea.prompt ?? "")
+    }
+
+    const handleSurprise = () => {
+        applyIdea(pickRandom(ideas))
+        setStyle(pickRandom(thumbnailStyles))
+        setColorSchemeId(pickRandom(colorSchemes).id)
+        toast("Random idea loaded. Tweak it or hit Generate!", { icon: "🎲" })
+    }
 
     const handleGenerate = async () => {
         if (!isLoggedIn) return toast.error("Please login to generate thumbnails")
@@ -52,6 +76,15 @@ const Generate = () => {
             toast.error(error?.response?.data?.message || error.message)
         } finally {
             setLoading(false)
+            refreshUsage()
+        }
+    }
+
+    // Ctrl/Cmd + Enter generates from anywhere in the form
+    const handleKeyDown = (e: React.KeyboardEvent) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && !id && !loading && !limitReached) {
+            e.preventDefault()
+            handleGenerate()
         }
     }
 
@@ -113,10 +146,23 @@ const Generate = () => {
                     <div className="grid lg:grid-cols-[400px_1fr] gap-8">
                         {/* LEFT PANEL */}
                         <div className="space-y-6">
-                            <div className="p-6 rounded-2xl bg-white/8 border border-white/12 shadow-xl space-y-6">
-                                <div>
-                                    <h2 className="text-xl font-bold text-zinc-100 mb-1">Create Your Thumbnail</h2>
-                                    <p className="text-sm text-zinc-400">Describe your vision and let AI bring it to life</p>
+                            <div onKeyDown={handleKeyDown} className="p-6 rounded-2xl bg-white/8 border border-white/12 shadow-xl space-y-6">
+                                <div className="flex items-start justify-between gap-3">
+                                    <div>
+                                        <h2 className="text-xl font-bold text-zinc-100 mb-1">Create Your Thumbnail</h2>
+                                        <p className="text-sm text-zinc-400">Describe your vision and let AI bring it to life</p>
+                                    </div>
+                                    {!id && (
+                                        <button
+                                            type="button"
+                                            onClick={handleSurprise}
+                                            title="Fill the form with a random idea"
+                                            className="flex shrink-0 items-center gap-1.5 rounded-full border border-pink-500/40 px-3 py-1.5 text-xs text-pink-200 hover:bg-pink-600/20 transition"
+                                        >
+                                            <ShuffleIcon className="size-3.5" />
+                                            Surprise me
+                                        </button>
+                                    )}
                                 </div>
 
                                 {/* fields lock when viewing a saved thumbnail */}
@@ -137,6 +183,24 @@ const Generate = () => {
                                                 {title.length}/100
                                             </span>
                                         </div>
+                                        {!id && (
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <span className="flex items-center gap-1 text-xs text-zinc-400">
+                                                    <LightbulbIcon className="size-3.5 text-amber-300" />
+                                                    Try:
+                                                </span>
+                                                {ideaChips.map(idea => (
+                                                    <button
+                                                        key={idea.title}
+                                                        type="button"
+                                                        onClick={() => applyIdea(idea)}
+                                                        className="max-w-full truncate rounded-full bg-white/8 px-3 py-1 text-xs text-zinc-300 hover:bg-pink-600/25 hover:text-white transition"
+                                                    >
+                                                        {idea.title}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        )}
                                     </div>
 
                                     {/* ASPECT RATIO SELECTOR */}
@@ -177,6 +241,8 @@ const Generate = () => {
                                     </div>
                                 </div>
 
+                                {usage && !id && <UsageMeter usage={usage} compact />}
+
                                 {/* BUTTON */}
                                 {id ? (
                                     <button
@@ -186,13 +252,18 @@ const Generate = () => {
                                         Create New Thumbnail
                                     </button>
                                 ) : (
-                                    <button
-                                        disabled={loading}
-                                        className="text-[15px] w-full py-3.5 rounded-xl font-medium bg-linear-to-b from-pink-500 to-pink-600 hover:from-pink-700 disabled:cursor-not-allowed transition-colors"
-                                        onClick={handleGenerate}
-                                    >
-                                        {loading ? "Generating..." : "Generate Thumbnail"}
-                                    </button>
+                                    <div className="space-y-2">
+                                        <button
+                                            disabled={loading || limitReached}
+                                            className="text-[15px] w-full py-3.5 rounded-xl font-medium bg-linear-to-b from-pink-500 to-pink-600 hover:from-pink-700 disabled:cursor-not-allowed disabled:opacity-60 transition-colors"
+                                            onClick={handleGenerate}
+                                        >
+                                            {loading ? "Generating..." : limitReached ? "Daily limit reached" : "Generate Thumbnail"}
+                                        </button>
+                                        <p className="text-center text-xs text-zinc-500">
+                                            Tip: press <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-sans">Ctrl</kbd> + <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-sans">Enter</kbd> to generate
+                                        </p>
+                                    </div>
                                 )}
                             </div>
                         </div>
