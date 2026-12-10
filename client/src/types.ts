@@ -48,6 +48,7 @@ export interface PricingCardProps {
 }
 
 export interface IPricing {
+    planId: "basic" | "pro" | "enterprise";
     name: string;
     price: number;
     period: string;

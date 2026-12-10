@@ -13,6 +13,7 @@ import InfoPage from "./pages/InfoPage";
 import PricingPage from "./pages/PricingPage";
 import { infoPages } from "./data/infoPages";
 import NotFound from "./pages/NotFound";
+import Billing from "./pages/Billing";
 import ScrollExtras from "./components/ScrollExtras";
 import { useEffect } from "react";
 import {Toaster} from 'react-hot-toast'
@@ -42,6 +43,7 @@ export default function App() {
                 <Route path="/login" element={<Login />} />
                 <Route path="/contact" element={<Contact />} />
                 <Route path="/pricing" element={<PricingPage />} />
+                <Route path="/billing" element={<Billing />} />
                 {infoPages.map(page => (
                     <Route key={page.path} path={page.path} element={<InfoPage page={page} />} />
                 ))}
