@@ -49,9 +49,12 @@ export interface IThumbnail {
     updatedAt?: Date;
 }
 
+export type Plan = "free" | "basic" | "pro" | "enterprise";
+
 export interface IUser {
     name: string;
     email: string;
+    plan?: Plan;
     password?: string;
     createdAt?: Date;
     updatedAt?: Date;

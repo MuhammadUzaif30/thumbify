@@ -2,11 +2,12 @@ import type { IPricing } from "../types";
 
 export const pricingData: IPricing[] = [
     {
+        planId: "basic",
         name: "Basic",
         price: 29,
         period: "month",
         features: [
-            "50 AI Thumbnails / month",
+            "25 AI thumbnails / day",
             "HD Resolution",
             "Basic Templates",
             "No Watermark",
@@ -15,11 +16,12 @@ export const pricingData: IPricing[] = [
         mostPopular: false
     },
     {
+        planId: "pro",
         name: "Pro",
         price: 79,
         period: "month",
         features: [
-            "Unlimited AI Thumbnails",
+            "60 AI thumbnails / day",
             "Premium Templates",
             "4K Resolution",
             "A/B Testing Tools",
@@ -30,10 +32,12 @@ export const pricingData: IPricing[] = [
         mostPopular: true
     },
     {
+        planId: "enterprise",
         name: "Enterprise",
         price: 199,
         period: "month",
         features: [
+            "150 AI thumbnails / day",
             "Everything in Pro",
             "API Access",
             "Team Collaboration",

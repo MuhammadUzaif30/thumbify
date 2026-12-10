@@ -1,9 +1,8 @@
 import { NextFunction, Request, Response } from "express";
 import fs from "fs";
 import path from "path";
-import mongoose from "mongoose";
 import Thumbnail, { ColorScheme, ThumbnailStyle } from "../models/Thumbnail.js";
-import { DAILY_GENERATION_LIMIT } from "../configs/env.js";
+import { getDailyUsage } from "../services/usage.js";
 
 const stylePrompts: Record<ThumbnailStyle, string> = {
     "Bold & Graphic":
@@ -57,18 +56,10 @@ export const generateThumbnail = async (req: Request, res: Response, next: NextF
             text_overlay?: boolean;
         };
 
-        // Daily quota: count everything created since midnight UTC, including
-        // soft-deleted thumbnails, so deleting does not give generations back.
-        const startOfUtcDay = new Date();
-        startOfUtcDay.setUTCHours(0, 0, 0, 0);
-        const generatedToday = await Thumbnail.countDocuments({
-            userId,
-            // trusted(): sanitizeFilter would otherwise neutralize this $gte operator
-            createdAt: mongoose.trusted({ $gte: startOfUtcDay }),
-        });
-        if (generatedToday >= DAILY_GENERATION_LIMIT) {
+        const usage = await getDailyUsage(userId);
+        if (usage.remaining === 0) {
             return res.status(429).json({
-                message: `Daily limit of ${DAILY_GENERATION_LIMIT} thumbnails reached. Try again tomorrow (resets at midnight UTC).`,
+                message: `Daily limit of ${usage.limit} thumbnails reached. Try again tomorrow (resets at midnight UTC).`,
             });
         }
 
