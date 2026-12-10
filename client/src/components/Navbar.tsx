@@ -1,4 +1,4 @@
-import { MenuIcon, XIcon } from "lucide-react";
+import { LogOutIcon, MenuIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { motion } from "motion/react";
 import { Link, useNavigate } from "react-router-dom";
@@ -36,16 +36,26 @@ export default function Navbar() {
                 <div className="flex items-center gap-2">
                     {isLoggedIn ? (
                         <div className="relative group">
-                            <button className="rounded-full size-8 bg-white/20 border-2 border-white/10">
+                            <button
+                                aria-label="Account menu"
+                                className="flex items-center justify-center rounded-full size-9 bg-gradient-to-br from-pink-500 to-pink-700 text-sm font-medium ring-2 ring-white/10 group-hover:ring-pink-400/50 transition"
+                            >
                                 {user?.name?.charAt(0).toUpperCase()}
                             </button>
-                            <div className="absolute hidden group-hover:block top-full right-0 pt-2">
-                                <button
-                                    onClick={logout}
-                                    className="bg-white/10 backdrop-blur px-5 py-2 rounded-md text-sm hover:bg-white/20 transition"
-                                >
-                                    Logout
-                                </button>
+                            <div className="absolute top-full right-0 pt-3 invisible opacity-0 -translate-y-1 group-hover:visible group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:visible group-focus-within:opacity-100 group-focus-within:translate-y-0 transition duration-200">
+                                <div className="w-56 overflow-hidden rounded-xl border border-white/10 bg-zinc-900/95 backdrop-blur shadow-xl shadow-black/40">
+                                    <div className="px-4 py-3 border-b border-white/10">
+                                        <p className="text-sm font-medium text-white truncate">{user?.name}</p>
+                                        <p className="text-xs text-zinc-400 truncate">{user?.email}</p>
+                                    </div>
+                                    <button
+                                        onClick={logout}
+                                        className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-zinc-300 hover:bg-pink-600/15 hover:text-pink-300 transition"
+                                    >
+                                        <LogOutIcon size={16} />
+                                        Logout
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     ) : (
