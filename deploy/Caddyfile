@@ -1,0 +1,26 @@
+# Thumlify: one domain for the client and the API.
+# DOMAIN comes from the environment (see docker-compose.yml). With a real domain,
+# Caddy gets and renews Let's Encrypt certificates automatically and redirects
+# HTTP to HTTPS. With DOMAIN=localhost it uses a local self-signed certificate.
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	# API, generated images and the health check go to the Express container.
+	# Caddy adds X-Forwarded-For/-Proto, so the API runs with TRUST_PROXY=1.
+	@backend path /api/* /images/* /health
+	handle @backend {
+		reverse_proxy api:3000
+	}
+
+	# Everything else is the React app; unknown paths fall back to index.html
+	# so client-side routes like /my-generation survive a refresh.
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+
+	header -Server
+	log
+}
