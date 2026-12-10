@@ -30,7 +30,7 @@ export default function Navbar() {
                     ) : (
                         <Link to="#" className="hover:text-pink-300 transition">About</Link>
                     )}
-                    <Link to="/#" className="hover:text-pink-300 transition">Contact us</Link>
+                    <Link to="/contact" className="hover:text-pink-300 transition">Contact us</Link>
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -84,7 +84,7 @@ export default function Navbar() {
                 ) : (
                     <Link onClick={() => setIsOpen(false)} to="#">About</Link>
                 )}
-                <Link onClick={() => setIsOpen(false)} to="/#">Contact us</Link>
+                <Link onClick={() => setIsOpen(false)} to="/contact">Contact us</Link>
 
                 {isLoggedIn ? (
                     <button

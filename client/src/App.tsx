@@ -8,6 +8,7 @@ import Generate from "./pages/Generate";
 import MyGeneration from "./pages/MyGeneration";
 import YtPreview from "./pages/YtPreview";
 import Login from "./components/Login";
+import Contact from "./pages/Contact";
 import { useEffect } from "react";
 import {Toaster} from 'react-hot-toast'
 
@@ -28,6 +29,7 @@ export default function App() {
                 <Route path="/my-generation" element={<MyGeneration />} />
                 <Route path="/preview" element={<YtPreview />} />
                 <Route path="/login" element={<Login />} />
+                <Route path="/contact" element={<Contact />} />
             </Routes>
             <Footer />
         </>
