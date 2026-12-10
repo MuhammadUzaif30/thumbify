@@ -1,9 +1,11 @@
-import { Request, Response } from "express";
+import { NextFunction, Request, Response } from "express";
 import fs from "fs";
 import path from "path";
-import Thumbnail from "../models/Thumbnail.js";
+import mongoose from "mongoose";
+import Thumbnail, { ColorScheme, ThumbnailStyle } from "../models/Thumbnail.js";
+import { DAILY_GENERATION_LIMIT } from "../configs/env.js";
 
-const stylePrompts = {
+const stylePrompts: Record<ThumbnailStyle, string> = {
     "Bold & Graphic":
         "eye-catching thumbnail, bold typography, high contrast, vibrant saturated colors, dramatic composition, strong focal point, clean graphic shapes, designed to stand out at small sizes",
     "Tech/Futuristic":
@@ -16,7 +18,7 @@ const stylePrompts = {
         "illustrated thumbnail, hand-drawn digital illustration, stylized characters, bold outlines, rich colors, playful and expressive, cartoon-like art style",
 };
 
-const colorSchemeDescriptions = {
+const colorSchemeDescriptions: Record<ColorScheme, string> = {
     vibrant: "vibrant and energetic colors, high saturation, bold contrasts, eye-catching palette",
     sunset: "warm sunset tones, orange pink and purple hues, soft gradients, cinematic glow",
     forest: "natural green tones, earthy colors, calm and organic palette, fresh atmosphere",
@@ -29,7 +31,7 @@ const colorSchemeDescriptions = {
 
 const IMAGES_DIR = "images";
 
-export const generateThumbnail = async (req: Request, res: Response) => {
+export const generateThumbnail = async (req: Request, res: Response, next: NextFunction) => {
     let thumbnailId: string | undefined;
 
     try {
@@ -38,6 +40,7 @@ export const generateThumbnail = async (req: Request, res: Response) => {
             return res.status(401).json({ message: "Unauthorized" });
         }
 
+        // validated and normalized by the generateThumbnailSchema middleware
         const {
             title,
             prompt: user_prompt,
@@ -45,10 +48,28 @@ export const generateThumbnail = async (req: Request, res: Response) => {
             aspect_ratio,
             color_scheme,
             text_overlay,
-        } = req.body;
+        } = req.body as {
+            title: string;
+            prompt?: string;
+            style: ThumbnailStyle;
+            aspect_ratio?: string;
+            color_scheme?: ColorScheme;
+            text_overlay?: boolean;
+        };
 
-        if (!title || !style || !(style in stylePrompts)) {
-            return res.status(400).json({ message: "Valid title and style are required" });
+        // Daily quota: count everything created since midnight UTC, including
+        // soft-deleted thumbnails, so deleting does not give generations back.
+        const startOfUtcDay = new Date();
+        startOfUtcDay.setUTCHours(0, 0, 0, 0);
+        const generatedToday = await Thumbnail.countDocuments({
+            userId,
+            // trusted(): sanitizeFilter would otherwise neutralize this $gte operator
+            createdAt: mongoose.trusted({ $gte: startOfUtcDay }),
+        });
+        if (generatedToday >= DAILY_GENERATION_LIMIT) {
+            return res.status(429).json({
+                message: `Daily limit of ${DAILY_GENERATION_LIMIT} thumbnails reached. Try again tomorrow (resets at midnight UTC).`,
+            });
         }
 
         const thumbnail = await Thumbnail.create({
@@ -64,9 +85,9 @@ export const generateThumbnail = async (req: Request, res: Response) => {
         thumbnailId = thumbnail._id.toString();
 
         // build the prompt
-        let prompt = `Create a ${stylePrompts[style as keyof typeof stylePrompts]} for: "${title}". `;
-        if (color_scheme && color_scheme in colorSchemeDescriptions) {
-            prompt += `Use a ${colorSchemeDescriptions[color_scheme as keyof typeof colorSchemeDescriptions]} color scheme. `;
+        let prompt = `Create a ${stylePrompts[style]} for: "${title}". `;
+        if (color_scheme) {
+            prompt += `Use a ${colorSchemeDescriptions[color_scheme]} color scheme. `;
         }
         if (user_prompt) {
             prompt += `Additional details: ${user_prompt}. `;
@@ -112,19 +133,21 @@ export const generateThumbnail = async (req: Request, res: Response) => {
             message: "Thumbnail generated",
             thumbnail,
         });
-    } catch (error: any) {
-        console.error("generateThumbnail error:", error);
-
+    } catch (error) {
         // remove the failed record so no empty cards are left behind
         if (thumbnailId) {
-            await Thumbnail.findByIdAndDelete(thumbnailId);
+            try {
+                await Thumbnail.findByIdAndDelete(thumbnailId);
+            } catch (cleanupError) {
+                console.error("Failed to remove failed thumbnail record:", cleanupError);
+            }
         }
 
-        return res.status(500).json({ message: error.message || "Something went wrong" });
+        return next(error);
     }
 };
 
-export const deleteThumbnail = async (req: Request, res: Response) => {
+export const deleteThumbnail = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { id } = req.params;
         const { userId } = req.session;
@@ -133,7 +156,12 @@ export const deleteThumbnail = async (req: Request, res: Response) => {
             return res.status(401).json({ message: "Unauthorized" });
         }
 
-        const thumbnail = await Thumbnail.findOneAndDelete({ _id: id, userId });
+        // Soft delete: keep the record (it still counts toward the daily quota)
+        // but hide it from the user. Records without the field count as not deleted.
+        const thumbnail = await Thumbnail.findOneAndUpdate(
+            { _id: id, userId, deletedAt: null },
+            { $set: { deletedAt: new Date() } }
+        );
         if (!thumbnail) {
             return res.status(404).json({ message: "Thumbnail not found" });
         }
@@ -148,7 +176,7 @@ export const deleteThumbnail = async (req: Request, res: Response) => {
         }
 
         return res.json({ message: "Thumbnail deleted successfully" });
-    } catch (error: any) {
-        return res.status(500).json({ message: error.message || "Something went wrong" });
+    } catch (error) {
+        return next(error);
     }
 };

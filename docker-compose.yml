@@ -1,0 +1,53 @@
+# Thumlify production stack: Caddy (client + HTTPS) in front of the Express API.
+# Usage on the server:  docker compose up -d --build
+# Needs: .env next to this file with DOMAIN=... (see .env.example), and
+#        server/.env.production with the API's settings (see server/.env.example).
+
+name: thumlify
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  api:
+    build: ./server
+    image: thumlify-api
+    env_file:
+      - path: ${API_ENV_FILE:-server/.env.production}
+        required: true
+    restart: unless-stopped
+    # Not published to the host: only Caddy talks to it, over the compose network.
+    expose:
+      - "3000"
+    volumes:
+      - thumbnails:/app/images
+    # longer than the API's own 10s graceful-shutdown timeout
+    stop_grace_period: 15s
+    logging: *default-logging
+
+  web:
+    build: ./client
+    image: thumlify-web
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env (e.g. DOMAIN=thumlify.com)}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data # certificates: keep this volume
+      - caddy_config:/config
+    logging: *default-logging
+
+volumes:
+  thumbnails: # generated images (survives rebuilds and redeploys)
+  caddy_data:
+  caddy_config:
