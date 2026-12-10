@@ -1,3 +1,6 @@
+import dns from "node:dns";
+import net from "node:net";
+
 // Validate required environment variables at startup so a misconfigured
 // deployment fails immediately with a clear message instead of at runtime.
 // Import this right after "dotenv/config" and before anything that reads process.env.
@@ -46,3 +49,20 @@ const parseTrustProxy = (raw: string | undefined): boolean | number | string => 
 };
 
 export const TRUST_PROXY = parseTrustProxy(process.env.TRUST_PROXY);
+
+// Optional, for local development only: comma-separated DNS server IPs for Node's
+// resolver (e.g. "192.168.1.1"). Some networks/OSes refuse the SRV lookups that
+// mongodb+srv:// URIs need. Leave unset in production to use the host's resolver.
+const rawDnsServers = process.env.DNS_SERVERS?.trim();
+if (rawDnsServers) {
+    const servers = rawDnsServers.split(",").map((s) => s.trim()).filter(Boolean);
+    const invalid = servers.filter((s) => net.isIP(s) === 0);
+    if (servers.length === 0 || invalid.length > 0) {
+        console.error(
+            `Invalid DNS_SERVERS "${rawDnsServers}": expected comma-separated IP addresses.`
+        );
+        process.exit(1);
+    }
+    dns.setServers(servers);
+    console.log(`Using custom DNS servers: ${servers.join(", ")}`);
+}
