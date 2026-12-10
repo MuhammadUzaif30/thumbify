@@ -1,5 +1,5 @@
 'use client'
-import { CheckIcon, ChevronRightIcon, VideoIcon } from "lucide-react";
+import { CheckIcon, VideoIcon } from "lucide-react";
 import TiltedImage from "../components/TiltImage";
 import { motion } from "motion/react";
 import { useNavigate } from "react-router-dom";
@@ -17,21 +17,7 @@ export default function HeroSection() {
     return (
         <div className="relative flex flex-col items-center justify-center px-4 md:px-16 lg:px-24 xl:px-32">
             <div className="absolute top-30 -z-10 left-1/4 size-72 bg-pink-600 blur-[300px]"></div>
-            <motion.a href="https://prebuiltui.com?utm_source=pixels" className="group flex items-center gap-2 rounded-full p-1 pr-3 mt-44 text-pink-100 bg-pink-200/15"
-                initial={{ y: -20, opacity: 0 }}
-                whileInView={{ y: 0, opacity: 1 }}
-                viewport={{ once: true }}
-                transition={{ delay: 0.2, type: "spring", stiffness: 320, damping: 70, mass: 1 }}
-            >
-                <span className="bg-pink-800 text-white text-xs px-3.5 py-1 rounded-full">
-                    NEW
-                </span>
-                <p className="flex items-center gap-1">
-                    <span>Generate your first thumbnail for free </span>
-                    <ChevronRightIcon size={16} className="group-hover:translate-x-0.5 transition duration-300" />
-                </p>
-            </motion.a>
-            <motion.h1 className="text-5xl/17 md:text-6xl/21 font-medium max-w-3xl text-center"
+            <motion.h1 className="mt-44 text-5xl/17 md:text-6xl/21 font-medium max-w-3xl text-center"
                 initial={{ y: 50, opacity: 0 }}
                 whileInView={{ y: 0, opacity: 1 }}
                 viewport={{ once: true }}
