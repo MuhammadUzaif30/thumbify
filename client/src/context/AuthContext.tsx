@@ -10,6 +10,7 @@ interface AuthContextProps {
     setUser: (user: IUser | null) => void;
     signUp: (data: { name: string; email: string; password: string }) => Promise<void>;
     login: (data: { email: string; password: string }) => Promise<void>;
+    loginWithGoogle: (credential: string) => Promise<void>;
     logout: () => Promise<void>;
 }
 
@@ -20,6 +21,7 @@ const AuthContext = createContext<AuthContextProps>({
     setUser: () => {},
     signUp: async () => {},
     login: async () => {},
+    loginWithGoogle: async () => {},
     logout: async () => {},
 });
 
@@ -55,6 +57,21 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         }
     };
 
+    // credential = the ID token from Google's "Sign in with Google" button
+    const loginWithGoogle = async (credential: string) => {
+        try {
+            const { data } = await api.post("/api/auth/google", { credential });
+            if (data.user) {
+                setUser(data.user as IUser);
+                setIsLoggedIn(true);
+            }
+            toast.success(data.message);
+        } catch (error: any) {
+            console.log(error);
+            toast.error(error?.response?.data?.message || "Google sign-in failed");
+        }
+    };
+
     const logout = async () => {
         try {
             const { data } = await api.post("/api/auth/logout");
@@ -83,7 +100,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         fetchUser();
     }, []);
 
-    const value = { user, setUser, isLoggedIn, setIsLoggedIn, signUp, login, logout };
+    const value = { user, setUser, isLoggedIn, setIsLoggedIn, signUp, login, loginWithGoogle, logout };
 
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
