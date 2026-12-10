@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ASPECT_RATIOS, COLOR_SCHEMES, THUMBNAIL_STYLES } from "../models/Thumbnail.js";
+import { PAID_PLANS } from "../configs/plans.js";
 
 // Length limits for user input
 export const NAME_MAX_LENGTH = 50;
@@ -73,4 +74,9 @@ export const generateThumbnailSchema = z.object({
 // Strict 24-hex check: mongoose.isValidObjectId also accepts any 12-character string.
 export const idParamSchema = z.object({
     id: z.string().regex(/^[0-9a-fA-F]{24}$/, { error: "Invalid id" }),
+});
+
+// Billing: the client only picks a paid plan id; prices live on the server
+export const checkoutSchema = z.object({
+    plan: z.enum(PAID_PLANS, { error: "Please choose a valid plan" }),
 });

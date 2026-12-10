@@ -12,6 +12,8 @@ import { SESSION_COOKIE_NAME, SESSION_MAX_AGE_MS, sessionCookieOptions } from ".
 import AuthRouter from "./routes/AuthRoutes.js";
 import ThumbnailRouter from "./routes/ThumbnailRoutes.js";
 import UserRouter from "./routes/UserRoutes.js";
+import BillingRouter from "./routes/BillingRoutes.js";
+import { handleStripeWebhook } from "./controllers/BillingController.js";
 
 declare module "express-session" {
     interface SessionData {
@@ -46,6 +48,10 @@ app.use(cors({
     origin: allowedOrigins,
     credentials: true,
 }));
+
+// Stripe webhook: must see the raw body to verify Stripe's signature, so it is
+// registered before express.json(). It needs no session or cookies.
+app.post("/api/billing/webhook", express.raw({ type: "application/json", limit: "1mb" }), handleStripeWebhook);
 
 app.use(express.json());
 app.use("/images", express.static("images"));
@@ -86,6 +92,7 @@ app.use("/api", apiLimiter);
 app.use("/api/auth", AuthRouter);
 app.use("/api/thumbnail", ThumbnailRouter);
 app.use("/api/user", UserRouter);
+app.use("/api/billing", BillingRouter);
 
 // 404 for unmatched routes
 app.use((req: Request, res: Response) => {

@@ -1,9 +1,14 @@
 import mongoose, { Document, Model } from "mongoose";
+import { PLANS, type Plan } from "../configs/plans.js";
 
 export interface IUser extends Document {
     name: string;
     email: string;
     password?: string;
+    plan: Plan;
+    stripeCustomerId?: string;
+    stripeSubscriptionId?: string;
+    subscriptionStatus?: string;
     createdAt?: Date;
     updatedAt?: Date;
 }
@@ -14,6 +19,12 @@ const UserSchema = new mongoose.Schema<IUser>(
         email: { type: String, required: true, trim: true, unique: true, lowercase: true },
         // hidden from queries by default; use .select("+password") where it's needed (login)
         password: { type: String, required: true, select: false },
+        // Users created before billing existed have no plan field and are treated as "free".
+        plan: { type: String, enum: PLANS, default: "free" },
+        // Stripe ids are internal: hidden from queries (and API responses) unless selected.
+        stripeCustomerId: { type: String, select: false, index: true, sparse: true },
+        stripeSubscriptionId: { type: String, select: false },
+        subscriptionStatus: { type: String },
     },
     { timestamps: true }
 );
