@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ASPECT_RATIOS, COLOR_SCHEMES, THUMBNAIL_STYLES } from "../models/Thumbnail.js";
+import { PAID_PLANS } from "../configs/plans.js";
 
 // Length limits for user input
 export const NAME_MAX_LENGTH = 50;
@@ -35,6 +36,13 @@ export const registerSchema = z.object({
         .refine((value) => Buffer.byteLength(value, "utf8") <= PASSWORD_MAX_BYTES, {
             error: `Password must be at most ${PASSWORD_MAX_BYTES} bytes`,
         }),
+});
+
+// Sign in with Google: the ID token (a JWT) from Google's button
+export const googleAuthSchema = z.object({
+    credential: requiredString("Google credential")
+        .min(1, { error: "Google credential is required" })
+        .max(4096, { error: "Google credential is too long" }),
 });
 
 // No minimum length on login, so existing users with shorter passwords can still sign in.
@@ -73,4 +81,9 @@ export const generateThumbnailSchema = z.object({
 // Strict 24-hex check: mongoose.isValidObjectId also accepts any 12-character string.
 export const idParamSchema = z.object({
     id: z.string().regex(/^[0-9a-fA-F]{24}$/, { error: "Invalid id" }),
+});
+
+// Billing: the client only picks a paid plan id; prices live on the server
+export const checkoutSchema = z.object({
+    plan: z.enum(PAID_PLANS, { error: "Please choose a valid plan" }),
 });

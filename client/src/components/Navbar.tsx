@@ -1,4 +1,4 @@
-import { MenuIcon, XIcon } from "lucide-react";
+import { CreditCardIcon, LogOutIcon, MenuIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { motion } from "motion/react";
 import { Link, useNavigate } from "react-router-dom";
@@ -28,24 +28,46 @@ export default function Navbar() {
                     {isLoggedIn ? (
                         <Link to="/my-generation" className="hover:text-pink-300 transition">My Generations</Link>
                     ) : (
-                        <Link to="#" className="hover:text-pink-300 transition">About</Link>
+                        <Link to="/about" className="hover:text-pink-300 transition">About</Link>
                     )}
-                    <Link to="/#" className="hover:text-pink-300 transition">Contact us</Link>
+                    <Link to="/contact" className="hover:text-pink-300 transition">Contact us</Link>
                 </div>
 
                 <div className="flex items-center gap-2">
                     {isLoggedIn ? (
                         <div className="relative group">
-                            <button className="rounded-full size-8 bg-white/20 border-2 border-white/10">
+                            <button
+                                aria-label="Account menu"
+                                className="flex items-center justify-center rounded-full size-9 bg-gradient-to-br from-pink-500 to-pink-700 text-sm font-medium ring-2 ring-white/10 group-hover:ring-pink-400/50 transition"
+                            >
                                 {user?.name?.charAt(0).toUpperCase()}
                             </button>
-                            <div className="absolute hidden group-hover:block top-full right-0 pt-2">
-                                <button
-                                    onClick={logout}
-                                    className="bg-white/10 backdrop-blur px-5 py-2 rounded-md text-sm hover:bg-white/20 transition"
-                                >
-                                    Logout
-                                </button>
+                            <div className="absolute top-full right-0 pt-3 invisible opacity-0 -translate-y-1 group-hover:visible group-hover:opacity-100 group-hover:translate-y-0 group-focus-within:visible group-focus-within:opacity-100 group-focus-within:translate-y-0 transition duration-200">
+                                <div className="w-56 overflow-hidden rounded-xl border border-white/10 bg-zinc-900/95 backdrop-blur shadow-xl shadow-black/40">
+                                    <div className="px-4 py-3 border-b border-white/10">
+                                        <div className="flex items-center justify-between gap-2">
+                                            <p className="text-sm font-medium text-white truncate">{user?.name}</p>
+                                            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${user?.plan && user.plan !== "free" ? "bg-pink-600 text-white" : "bg-white/10 text-zinc-300"}`}>
+                                                {user?.plan ?? "free"}
+                                            </span>
+                                        </div>
+                                        <p className="text-xs text-zinc-400 truncate">{user?.email}</p>
+                                    </div>
+                                    <Link
+                                        to="/billing"
+                                        className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-zinc-300 hover:bg-pink-600/15 hover:text-pink-300 transition"
+                                    >
+                                        <CreditCardIcon size={16} />
+                                        Billing
+                                    </Link>
+                                    <button
+                                        onClick={logout}
+                                        className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-zinc-300 hover:bg-pink-600/15 hover:text-pink-300 transition"
+                                    >
+                                        <LogOutIcon size={16} />
+                                        Logout
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     ) : (
@@ -72,10 +94,11 @@ export default function Navbar() {
                 {isLoggedIn ? (
                     <Link onClick={() => setIsOpen(false)} to="/my-generation">My Generations</Link>
                 ) : (
-                    <Link onClick={() => setIsOpen(false)} to="#">About</Link>
+                    <Link onClick={() => setIsOpen(false)} to="/about">About</Link>
                 )}
-                <Link onClick={() => setIsOpen(false)} to="/#">Contact us</Link>
+                <Link onClick={() => setIsOpen(false)} to="/contact">Contact us</Link>
 
+                {isLoggedIn && <Link onClick={() => setIsOpen(false)} to="/billing">Billing</Link>}
                 {isLoggedIn ? (
                     <button
                         onClick={() => {
