@@ -26,7 +26,7 @@ export const registerUser = async (req: Request, res: Response, next: NextFuncti
 
         return res.json({
             message: "Account created successfully",
-            user: { _id: newUser._id, name: newUser.name, email: newUser.email },
+            user: { _id: newUser._id, name: newUser.name, email: newUser.email, plan: newUser.plan },
         });
     } catch (error) {
         next(error);
@@ -54,7 +54,7 @@ export const loginUser = async (req: Request, res: Response, next: NextFunction)
 
         return res.json({
             message: "Login successful",
-            user: { _id: user._id, name: user.name, email: user.email },
+            user: { _id: user._id, name: user.name, email: user.email, plan: user.plan ?? "free" },
         });
     } catch (error) {
         next(error);

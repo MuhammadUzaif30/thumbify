@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Thumbnail from "../models/Thumbnail.js";
-import { DAILY_GENERATION_LIMIT } from "../configs/env.js";
+import User from "../models/User.js";
+import { dailyLimitFor } from "../configs/plans.js";
 
 export interface DailyUsage {
     used: number;
@@ -11,23 +12,28 @@ export interface DailyUsage {
 
 // Daily quota: count everything created since midnight UTC, including
 // soft-deleted thumbnails, so deleting does not give generations back.
+// The limit depends on the user's plan.
 export async function getDailyUsage(userId: string): Promise<DailyUsage> {
     const startOfUtcDay = new Date();
     startOfUtcDay.setUTCHours(0, 0, 0, 0);
 
-    const used = await Thumbnail.countDocuments({
-        userId,
-        // trusted(): sanitizeFilter would otherwise neutralize this $gte operator
-        createdAt: mongoose.trusted({ $gte: startOfUtcDay }),
-    });
+    const [used, user] = await Promise.all([
+        Thumbnail.countDocuments({
+            userId,
+            // trusted(): sanitizeFilter would otherwise neutralize this $gte operator
+            createdAt: mongoose.trusted({ $gte: startOfUtcDay }),
+        }),
+        User.findById(userId).select("plan").lean(),
+    ]);
 
+    const limit = dailyLimitFor(user?.plan);
     const resetsAt = new Date(startOfUtcDay);
     resetsAt.setUTCDate(resetsAt.getUTCDate() + 1);
 
     return {
         used,
-        limit: DAILY_GENERATION_LIMIT,
-        remaining: Math.max(0, DAILY_GENERATION_LIMIT - used),
+        limit,
+        remaining: Math.max(0, limit - used),
         resetsAt: resetsAt.toISOString(),
     };
 }
