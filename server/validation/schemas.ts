@@ -38,6 +38,13 @@ export const registerSchema = z.object({
         }),
 });
 
+// Sign in with Google: the ID token (a JWT) from Google's button
+export const googleAuthSchema = z.object({
+    credential: requiredString("Google credential")
+        .min(1, { error: "Google credential is required" })
+        .max(4096, { error: "Google credential is too long" }),
+});
+
 // No minimum length on login, so existing users with shorter passwords can still sign in.
 export const loginSchema = z.object({
     email,
