@@ -1,14 +1,12 @@
-import { Request, Response } from "express";
+import { NextFunction, Request, Response } from "express";
 import User from "../models/User.js";
 import bcrypt from "bcrypt";
+import { regenerateSession, SESSION_COOKIE_NAME, sessionCookieOptions } from "../configs/session.js";
 
-export const registerUser = async (req: Request, res: Response) => {
+export const registerUser = async (req: Request, res: Response, next: NextFunction) => {
     try {
+        // validated and normalized by the registerSchema middleware
         const { name, email, password } = req.body;
-
-        if (!name || !email || !password) {
-            return res.status(400).json({ message: "All fields are required" });
-        }
 
         const user = await User.findOne({ email });
         if (user) {
@@ -21,6 +19,8 @@ export const registerUser = async (req: Request, res: Response) => {
         const newUser = new User({ name, email, password: hashedPassword });
         await newUser.save();
 
+        // new session id on login state change (prevents session fixation)
+        await regenerateSession(req);
         req.session.isLoggedIn = true;
         req.session.userId = newUser._id.toString();
 
@@ -28,13 +28,12 @@ export const registerUser = async (req: Request, res: Response) => {
             message: "Account created successfully",
             user: { _id: newUser._id, name: newUser.name, email: newUser.email },
         });
-    } catch (error: any) {
-        console.log(error);
-        res.status(500).json({ message: error.message });
+    } catch (error) {
+        next(error);
     }
 };
 
-export const loginUser = async (req: Request, res: Response) => {
+export const loginUser = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { email, password } = req.body;
 
@@ -48,6 +47,8 @@ export const loginUser = async (req: Request, res: Response) => {
             return res.status(400).json({ message: "Invalid email or password" });
         }
 
+        // new session id on login state change (prevents session fixation)
+        await regenerateSession(req);
         req.session.isLoggedIn = true;
         req.session.userId = user._id.toString();
 
@@ -55,37 +56,34 @@ export const loginUser = async (req: Request, res: Response) => {
             message: "Login successful",
             user: { _id: user._id, name: user.name, email: user.email },
         });
-    } catch (error: any) {
-        console.log(error);
-        res.status(500).json({ message: error.message });
+    } catch (error) {
+        next(error);
     }
 };
 
-export const logoutUser = (req: Request, res: Response) => {
+export const logoutUser = (req: Request, res: Response, next: NextFunction) => {
     req.session.destroy((error: any) => {
         if (error) {
-            console.log(error);
-            return res.status(500).json({ message: error.message });
+            return next(error);
         }
-        res.clearCookie("connect.sid");
+        res.clearCookie(SESSION_COOKIE_NAME, sessionCookieOptions);
         return res.json({ message: "Logout successful" });
     });
 };
 
-export const verifyUser = async (req: Request, res: Response) => {
+export const verifyUser = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const { userId } = req.session;
         if (!userId) {
             return res.status(401).json({ message: "Not logged in" });
         }
 
-        const user = await User.findById(userId).select("-password");
+        const user = await User.findById(userId); // password is select:false
         if (!user) {
             return res.status(401).json({ message: "Invalid user" });
         }
         return res.json({ user });
-    } catch (error: any) {
-        console.log(error);
-        res.status(500).json({ message: error.message });
+    } catch (error) {
+        next(error);
     }
 };
