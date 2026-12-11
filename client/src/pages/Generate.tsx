@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
-import { useNavigate, useParams } from "react-router-dom"
+import { useLocation, useNavigate, useParams } from "react-router-dom"
+import { loginPath } from "../configs/authRedirect"
 import SoftBackdop from "../components/SoftBackdop"
 import { colorSchemes, thumbnailStyles, type AspectRatio, type IThumbnail, type ThumbnailStyle } from "../../assets/assets"
 import AspectRatioSelector from "../components/AspectRatioSelector"
@@ -19,7 +20,8 @@ const shuffled = <T,>(items: readonly T[]): T[] => [...items].sort(() => Math.ra
 
 const Generate = () => {
     const navigate = useNavigate()
-    const { isLoggedIn } = useAuth()
+    const { isLoggedIn, authLoading } = useAuth()
+    const { pathname } = useLocation()
 
     const { id } = useParams<{ id: string }>()
     const [title, setTitle] = useState("")
@@ -52,7 +54,7 @@ const Generate = () => {
     }
 
     const handleGenerate = async () => {
-        if (!isLoggedIn) return toast.error("Please login to generate thumbnails")
+        if (!isLoggedIn) return navigate(loginPath(pathname))
         if (!title.trim()) return toast.error("Title is required")
 
         setLoading(true)
@@ -122,6 +124,11 @@ const Generate = () => {
             fetchThumbnail()
         }
     }, [id, isLoggedIn])
+
+    // A saved thumbnail (/generate/:id) needs a login: send logged-out visitors to log in and come back
+    useEffect(() => {
+        if (!authLoading && !isLoggedIn && id) navigate(loginPath(pathname), { replace: true })
+    }, [authLoading, isLoggedIn, id, pathname, navigate])
 
     // clear the old preview when going back to /generate
     useEffect(() => {
@@ -258,7 +265,11 @@ const Generate = () => {
                                             className="text-[15px] w-full py-3.5 rounded-xl font-medium bg-linear-to-b from-pink-500 to-pink-600 hover:from-pink-700 disabled:cursor-not-allowed disabled:opacity-60 transition-colors"
                                             onClick={handleGenerate}
                                         >
-                                            {loading ? "Generating..." : limitReached ? "Daily limit reached" : "Generate Thumbnail"}
+                                            {loading
+                                                ? "Generating..."
+                                                : !authLoading && !isLoggedIn
+                                                    ? "Log in to generate"
+                                                    : limitReached ? "Daily limit reached" : "Generate Thumbnail"}
                                         </button>
                                         <p className="text-center text-xs text-zinc-500">
                                             Tip: press <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-sans">Ctrl</kbd> + <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-sans">Enter</kbd> to generate

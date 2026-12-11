@@ -1,11 +1,13 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { AnimatePresence, motion } from "motion/react"
-import { CheckIcon, EyeIcon, EyeOffIcon, LockIcon, MailIcon, SparklesIcon, UserIcon } from "lucide-react"
+import { CheckIcon, EyeIcon, EyeOffIcon, Loader2Icon, LockIcon, MailIcon, SparklesIcon, UserIcon } from "lucide-react"
+import toast from "react-hot-toast"
 import SoftBackdop from "./SoftBackdop"
 import GoogleSignInButton, { useGoogleAvailable } from "./GoogleSignInButton"
 import { useAuth } from "../context/AuthContext"
-import { dummyThumbnails } from "../../assets/assets"
+import { dummyThumbnails, type IUser } from "../../assets/assets"
+import { safeRedirect } from "../configs/authRedirect"
 
 type Mode = "login" | "register"
 
@@ -30,19 +32,43 @@ const strengthColors = ["bg-red-500", "bg-red-500", "bg-amber-400", "bg-lime-400
 
 const Login = () => {
     const [searchParams] = useSearchParams()
-    const [mode, setMode] = useState<Mode>(searchParams.get("mode") === "signup" ? "register" : "login")
+    const modeParam = searchParams.get("mode") === "signup" ? "register" : "login"
+    const [mode, setMode] = useState<Mode>(modeParam)
+    // Where to go after logging in, e.g. /login?redirect=/generate (same-site paths only)
+    const redirectTo = safeRedirect(searchParams.get("redirect"), "")
     const [loading, setLoading] = useState(false)
     const [showPassword, setShowPassword] = useState(false)
     const [errors, setErrors] = useState<Partial<Record<"name" | "email" | "password", string>>>({})
-    const { user, login, signUp, loginWithGoogle } = useAuth()
+    const { authLoading, user, login, signUp, loginWithGoogle } = useAuth()
     const googleAvailable = useGoogleAvailable()
     const navigate = useNavigate()
 
     const [formData, setFormData] = useState({ name: "", email: "", password: "" })
 
+    // Set while this page is handling its own login, so the effect below doesn't also redirect
+    const handlingLogin = useRef(false)
+
+    // Already logged in (e.g. opened /login directly): go straight on
     useEffect(() => {
-        if (user) navigate("/")
-    }, [user, navigate])
+        if (!authLoading && user && !handlingLogin.current) navigate(redirectTo || "/", { replace: true })
+    }, [authLoading, user, navigate, redirectTo])
+
+    // Follow ?mode=signup changes while already on this page (e.g. navbar "Get Started")
+    useEffect(() => {
+        setMode(modeParam)
+    }, [modeParam])
+
+    // New accounts go to Generate (the natural first step); returning users go back where they were
+    const finishLogin = (loggedIn: IUser, isNewAccount: boolean) => {
+        const firstName = loggedIn.name.split(" ")[0]
+        if (isNewAccount) {
+            toast.success(`Welcome to Thumblify, ${firstName}! Let's make your first thumbnail.`)
+            navigate(redirectTo || "/generate", { replace: true })
+        } else {
+            toast.success(`Welcome back, ${firstName}!`)
+            navigate(redirectTo || "/", { replace: true })
+        }
+    }
 
     const switchMode = (next: Mode) => {
         setMode(next)
@@ -74,18 +100,23 @@ const Login = () => {
         e.preventDefault()
         if (!validate()) return
         setLoading(true)
-        if (mode === "login") {
-            await login({ email: formData.email.trim(), password: formData.password })
-        } else {
-            await signUp({ name: formData.name.trim(), email: formData.email.trim(), password: formData.password })
-        }
+        handlingLogin.current = true
+        const loggedIn = mode === "login"
+            ? await login({ email: formData.email.trim(), password: formData.password })
+            : await signUp({ name: formData.name.trim(), email: formData.email.trim(), password: formData.password })
         setLoading(false)
+        if (loggedIn) finishLogin(loggedIn, mode === "register")
+        else handlingLogin.current = false
     }
 
     const handleGoogle = async (credential: string) => {
         setLoading(true)
-        await loginWithGoogle(credential)
+        handlingLogin.current = true
+        const loggedIn = await loginWithGoogle(credential)
         setLoading(false)
+        // Google can't tell us here whether the account is new, so treat it as a returning user
+        if (loggedIn) finishLogin(loggedIn, false)
+        else handlingLogin.current = false
     }
 
     const field = (hasError: boolean) =>
@@ -95,6 +126,15 @@ const Login = () => {
     const input = "w-full bg-transparent text-white placeholder-zinc-500 outline-none"
     const score = passwordScore(formData.password)
     const showcase = dummyThumbnails.slice(0, 3)
+
+    // Still checking the session: show a spinner instead of flashing the form
+    if (authLoading || user) {
+        return (
+            <div className="flex min-h-screen items-center justify-center">
+                <Loader2Icon className="size-8 animate-spin text-pink-500" />
+            </div>
+        )
+    }
 
     return (
         <>

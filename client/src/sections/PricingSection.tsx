@@ -9,6 +9,7 @@ import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { useAuth } from "../context/AuthContext";
 import api from "../configs/api";
+import { loginPath } from "../configs/authRedirect";
 
 export default function PricingSection() {
     const [hovered, setHovered] = useState<number | null>(null);
@@ -19,8 +20,8 @@ export default function PricingSection() {
 
     const handleChoosePlan = async (plan: IPricing) => {
         if (!isLoggedIn) {
-            toast("Please log in or sign up to choose a plan", { icon: "🔒" });
-            return navigate("/login");
+            toast("Create a free account first, then pick your plan", { icon: "🔒" });
+            return navigate(loginPath("/pricing", "signup"));
         }
         // Already subscribed (to this or another plan): changes go through the billing page
         if (currentPlan !== "free") return navigate("/billing");
