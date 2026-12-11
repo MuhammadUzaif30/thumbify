@@ -13,9 +13,23 @@
 ![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?logo=mongodb&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 
+<br/>
+
+<img src="docs/screenshots/home.png" alt="Thumblify home page" width="900" />
+
 </div>
 
 ---
+
+## Screenshots
+
+| Generate a thumbnail | Your gallery |
+|---|---|
+| <img src="docs/screenshots/generate.png" alt="Generate page with a finished thumbnail" /> | <img src="docs/screenshots/gallery.png" alt="My Generations gallery with search, filters and usage meter" /> |
+
+<p align="center">
+  <img src="docs/screenshots/pricing.png" alt="Pricing plans" width="800" />
+</p>
 
 ## Features
 
