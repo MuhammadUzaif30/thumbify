@@ -4,19 +4,6 @@ export interface SectionTitleProps {
     text3: string;
 }
 
-export interface TestimonialCardProps {
-    testimonial: ITestimonial;
-    index: number;
-}
-
-export interface ITestimonial {
-    image: string;
-    name: string;
-    handle: string;
-    date: string;
-    quote: string;
-}
-
 export interface IFeature {
     icon: string;
     title: string;

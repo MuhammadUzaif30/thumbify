@@ -1,6 +1,8 @@
 'use client'
 import SectionTitle from "../components/SectionTitle";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowRightIcon, ArrowUpRight, ClockIcon, WandSparklesIcon } from "lucide-react";
+import { Link } from "react-router-dom";
+import { dummyThumbnails } from "../../assets/assets";
 import { motion } from "motion/react";
 import { featuresData } from "../data/features";
 import type { IFeature } from "../types";
@@ -13,13 +15,16 @@ const fadeUp = {
     viewport: { once: true },
 };
 
+// The sample used in the "idea -> thumbnail" demo
+const demo = dummyThumbnails.find(t => t.title.includes("ReactJS")) ?? dummyThumbnails[0];
+
 export default function FeaturesSection() {
     return (
         <section id="features" className="px-4 md:px-16 lg:px-24 xl:px-32">
             <SectionTitle
                 text1="Features"
                 text2="Why use our generator?"
-                text3="Create stunning thumbnails that get clicks, without the hassle."
+                text3="Everything you need to turn a video idea into a thumbnail people want to click."
             />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-16 px-6 max-w-5xl mx-auto">
@@ -33,65 +38,81 @@ export default function FeaturesSection() {
                         <div className="h-full p-6 rounded-xl space-y-4 border border-slate-800 bg-slate-950">
                             <img src={feature.icon} alt={feature.title} className="size-6" />
                             <h3 className="text-base font-medium text-white">{feature.title}</h3>
-                            <p className="text-slate-400 line-clamp-2 pb-4">{feature.description}</p>
+                            <p className="text-slate-400 pb-2">{feature.description}</p>
                         </div>
                     </motion.div>
                 ))}
             </div>
 
-            <div className="mt-40 relative mx-auto max-w-5xl">
-                <div className="absolute -z-10 size-100 -top-10 -left-20 aspect-square rounded-full bg-pink-500/40 blur-3xl" />
+            {/* Idea -> thumbnail demo, using one of the sample thumbnails */}
+            <div className="relative mx-auto mt-32 max-w-5xl">
+                <div className="absolute -left-20 -top-10 -z-10 size-100 rounded-full bg-pink-500/30 blur-3xl" />
 
-                <motion.p
-                    className="text-slate-300 text-lg text-left max-w-3xl"
+                <motion.h3
+                    className="max-w-2xl text-2xl font-medium text-slate-200 md:text-3xl"
                     {...fadeUp}
                     transition={spring}
                 >
-                    Our AI understands what makes a video go viral and designs thumbnails accordingly.
-                </motion.p>
+                    From a video title to a thumbnail, without opening a design tool.
+                </motion.h3>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 mt-8 gap-10">
+                <div className="mt-10 grid items-center gap-6 md:grid-cols-[1fr_auto_1.4fr]">
+                    {/* What you type */}
                     <motion.div
-                        className="md:col-span-2"
+                        className="rounded-2xl border border-white/10 bg-zinc-950/80 p-5 shadow-xl"
                         {...fadeUp}
                         transition={{ ...spring, stiffness: 240 }}
                     >
-                        <img
-                            className="h-full w-auto"
-                            src="/assets/features-showcase-1.png"
-                            alt="Features showcase"
-                            width={1000}
-                            height={500}
-                        />
+                        <p className="text-xs uppercase tracking-wide text-zinc-500">Title</p>
+                        <p className="mt-1.5 rounded-lg border border-white/10 bg-black/40 px-3 py-2.5 text-sm text-zinc-100">
+                            {demo.title}
+                        </p>
+                        <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                            <div>
+                                <p className="text-xs uppercase tracking-wide text-zinc-500">Style</p>
+                                <p className="mt-1.5 rounded-lg bg-white/5 px-3 py-2 text-zinc-200">{demo.style}</p>
+                            </div>
+                            <div>
+                                <p className="text-xs uppercase tracking-wide text-zinc-500">Size</p>
+                                <p className="mt-1.5 rounded-lg bg-white/5 px-3 py-2 text-zinc-200">{demo.aspect_ratio} YouTube</p>
+                            </div>
+                        </div>
+                        <div className="mt-4 flex h-10 items-center justify-center gap-2 rounded-lg bg-linear-to-b from-pink-500 to-pink-600 text-sm font-medium">
+                            <WandSparklesIcon className="size-4" />
+                            Generate
+                        </div>
                     </motion.div>
 
                     <motion.div
-                        className="md:col-span-1"
+                        className="flex justify-center"
                         {...fadeUp}
-                        transition={{ ...spring, delay: 0.15 }}
+                        transition={{ ...spring, delay: 0.1 }}
                     >
-                        <img
-                            src="/assets/features-showcase-2.png"
-                            alt="Features showcase"
-                            width={1000}
-                            height={500}
-                            className="hover:-translate-y-0.5 transition duration-300"
-                        />
-                        <h3 className="text-[24px]/7.5 text-slate-300 font-medium mt-6">
-                            Boost your views with AI-optimized designs
-                        </h3>
-                        <p className="text-slate-300 mt-2">
-                            Stop guessing and start ranking. Our AI creates designs proven to capture attention.
+                        <div className="flex size-11 items-center justify-center rounded-full border border-pink-700 bg-pink-950 text-pink-300 max-md:rotate-90">
+                            <ArrowRightIcon className="size-5" />
+                        </div>
+                    </motion.div>
+
+                    {/* What you get */}
+                    <motion.div {...fadeUp} transition={{ ...spring, delay: 0.2 }}>
+                        <div className="overflow-hidden rounded-2xl border border-white/10 shadow-2xl shadow-pink-950/50">
+                            <img src={demo.image_url} alt={demo.title} className="aspect-video w-full object-cover" />
+                        </div>
+                        <p className="mt-3 flex items-center gap-2 text-sm text-slate-400">
+                            <ClockIcon className="size-4 text-pink-400" /> Ready in about 10 seconds
                         </p>
-                        <a
-                            href="https://prebuiltui.com"
-                            className="group flex items-center gap-2 mt-4 text-pink-600 hover:text-pink-700 transition"
-                        >
-                            Start generating free
-                            <ArrowUpRight className="size-5 group-hover:translate-x-0.5 transition duration-300" />
-                        </a>
                     </motion.div>
                 </div>
+
+                <motion.div className="mt-10" {...fadeUp} transition={spring}>
+                    <Link
+                        to="/generate"
+                        className="group inline-flex items-center gap-2 text-pink-500 transition hover:text-pink-400"
+                    >
+                        Try it with your own title
+                        <ArrowUpRight className="size-5 transition duration-300 group-hover:translate-x-0.5" />
+                    </Link>
+                </motion.div>
             </div>
         </section>
     );

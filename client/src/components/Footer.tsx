@@ -1,5 +1,5 @@
 import { footerData } from "../data/footer";
-import { DribbbleIcon, LinkedinIcon, TwitterIcon, YoutubeIcon } from "lucide-react";
+import { GithubIcon } from "lucide-react";
 import { motion } from "motion/react";
 import type { IFooterLink } from "../types";
 import { Link } from "react-router-dom";
@@ -38,22 +38,17 @@ export default function Footer() {
                     viewport={{ once: true }}
                     transition={{ type: "spring", stiffness: 280, damping: 70, mass: 1 }}
                 >
-                    <p className="max-w-60">Making every customer feel valued—no matter the size of your audience.</p>
-                    <div className="flex items-center gap-4 mt-3">
-                        <a href="https://dribbble.com/prebuiltui" target="_blank" rel="noreferrer">
-                            <DribbbleIcon className="size-5 hover:text-pink-500" />
-                        </a>
-                        <a href="https://www.linkedin.com/company/prebuiltui" target="_blank" rel="noreferrer">
-                            <LinkedinIcon className="size-5 hover:text-pink-500" />
-                        </a>
-                        <a href="https://x.com/prebuiltui" target="_blank" rel="noreferrer">
-                            <TwitterIcon className="size-5 hover:text-pink-500" />
-                        </a>
-                        <a href="https://www.youtube.com/@prebuiltui" target="_blank" rel="noreferrer">
-                            <YoutubeIcon className="size-6 hover:text-pink-500" />
-                        </a>
-                    </div>
-                    <p className="mt-3 text-center">&copy; {new Date().getFullYear()} <a href="https://prebuiltui.com?utm_source=pixels">Thumblify</a></p>
+                    <p className="max-w-60">AI thumbnails for creators who'd rather spend their time making videos.</p>
+                    <a
+                        href="https://github.com/MuhammadUzaif30/thumbify"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-3 flex items-center gap-2 hover:text-pink-500 transition"
+                    >
+                        <GithubIcon className="size-5" />
+                        View on GitHub
+                    </a>
+                    <p className="mt-3 text-center">&copy; {new Date().getFullYear()} Thumblify</p>
                 </motion.div>
             </div>
         </footer>
