@@ -27,9 +27,9 @@
 |---|---|
 | <img src="docs/screenshots/generate.png" alt="Generate page with a finished thumbnail" /> | <img src="docs/screenshots/gallery.png" alt="My Generations gallery with search, filters and usage meter" /> |
 
-<p align="center">
-  <img src="docs/screenshots/pricing.png" alt="Pricing plans" width="800" />
-</p>
+| Plans & pricing | Log in or sign up with Google |
+|---|---|
+| <img src="docs/screenshots/pricing.png" alt="Pricing plans" /> | <img src="docs/screenshots/login.png" alt="Login page with Sign in with Google" /> |
 
 ## Features
 
