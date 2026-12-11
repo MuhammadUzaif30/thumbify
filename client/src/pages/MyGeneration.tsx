@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
+import { loginPath } from "../configs/authRedirect";
 import SoftBackdop from "../components/SoftBackdop";
 import { aspectRatios, colorSchemes, thumbnailStyles, type IThumbnail } from "../../assets/assets";
 import { ArrowUpRightIcon, DownloadIcon, SearchIcon, TrashIcon, XIcon } from "lucide-react";
@@ -21,7 +22,7 @@ type SortOrder = "newest" | "oldest" | "title";
 const colorSchemeName = (id?: string) => colorSchemes.find((c) => c.id === id)?.name ?? id;
 
 const MyGeneration = () => {
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, authLoading } = useAuth();
   const navigate = useNavigate();
 
   const [thumbnails, setThumbnails] = useState<IThumbnail[]>([]);
@@ -72,12 +73,14 @@ const MyGeneration = () => {
   };
 
   useEffect(() => {
+    if (authLoading) return; // wait for the session check, so "Please login" doesn't flash
     if (isLoggedIn) {
       fetchThumbnails();
     } else {
+      setThumbnails([]);
       setLoading(false);
     }
-  }, [isLoggedIn]);
+  }, [isLoggedIn, authLoading]);
 
   const handleDownload = (image_url: string, title: string) => {
     downloadImage(image_url, title);
@@ -223,7 +226,7 @@ const MyGeneration = () => {
               </Link>
             ) : (
               <Link
-                to="/login"
+                to={loginPath("/my-generation")}
                 className="inline-block mt-6 px-6 py-2.5 bg-pink-600 hover:bg-pink-700 transition rounded-full text-sm"
               >
                 Login

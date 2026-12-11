@@ -1,14 +1,23 @@
 import { CreditCardIcon, LogOutIcon, MenuIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 import { motion } from "motion/react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { loginPath } from "../configs/authRedirect";
 import { useAuth } from "../context/AuthContext";
 import logo from "../../public/logo.svg";
 export default function Navbar() {
-    const { isLoggedIn, user, logout } = useAuth();
+    const { authLoading, isLoggedIn, user, logout } = useAuth();
     const [isOpen, setIsOpen] = useState(false);
 
     const navigate = useNavigate();
+    const { pathname } = useLocation();
+    // Come back to the current page after logging in
+    const loginHref = loginPath(pathname);
+    const signupHref = loginPath(pathname, "signup");
+
+    const handleLogout = async () => {
+        if (await logout()) navigate("/");
+    };
 
     return (
         <>
@@ -34,7 +43,9 @@ export default function Navbar() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                    {isLoggedIn ? (
+                    {authLoading ? (
+                        <div className="size-9 rounded-full bg-white/10 animate-pulse" aria-hidden="true" />
+                    ) : isLoggedIn ? (
                         <div className="relative group">
                             <button
                                 aria-label="Account menu"
@@ -61,7 +72,7 @@ export default function Navbar() {
                                         Billing
                                     </Link>
                                     <button
-                                        onClick={logout}
+                                        onClick={handleLogout}
                                         className="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-zinc-300 hover:bg-pink-600/15 hover:text-pink-300 transition"
                                     >
                                         <LogOutIcon size={16} />
@@ -71,12 +82,14 @@ export default function Navbar() {
                             </div>
                         </div>
                     ) : (
-                        <button
-                            onClick={() => navigate("/login")}
-                            className="hidden md:block px-6 py-2.5 bg-pink-600 hover:bg-pink-700 active:scale-95 transition-all rounded-full"
-                        >
-                            Get Started
-                        </button>
+                        <div className="hidden md:flex items-center gap-2">
+                            <Link to={loginHref} className="px-5 py-2.5 rounded-full text-zinc-200 hover:text-white hover:bg-white/10 transition">
+                                Log in
+                            </Link>
+                            <Link to={signupHref} className="px-6 py-2.5 bg-pink-600 hover:bg-pink-700 active:scale-95 transition-all rounded-full">
+                                Get Started
+                            </Link>
+                        </div>
                     )}
                     <button onClick={() => setIsOpen(true)} className="md:hidden">
                         <MenuIcon size={26} className="active:scale-90 transition" />
@@ -103,13 +116,16 @@ export default function Navbar() {
                     <button
                         onClick={() => {
                             setIsOpen(false);
-                            logout();
+                            handleLogout();
                         }}
                     >
                         Logout
                     </button>
                 ) : (
-                    <Link onClick={() => setIsOpen(false)} to="/login">Login</Link>
+                    <>
+                        <Link onClick={() => setIsOpen(false)} to={loginHref}>Log in</Link>
+                        <Link onClick={() => setIsOpen(false)} to={signupHref} className="px-6 py-2 rounded-full bg-pink-600">Get Started</Link>
+                    </>
                 )}
 
                 <button

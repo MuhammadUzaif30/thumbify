@@ -2,10 +2,9 @@ import HeroSection from "../sections/HeroSection";
 import StatsSection from "../sections/StatsSection";
 import HowItWorksSection from "../sections/HowItWorksSection";
 import FeaturesSection from "../sections/FeaturesSection";
-import TestimonialSection from "../sections/TestimonialSection";
+import ShowcaseSection from "../sections/ShowcaseSection";
 import PricingSection from "../sections/PricingSection";
 import FAQSection from "../sections/FAQSection";
-import ContactSection from "../sections/ContactSection";
 import CTASection from "../sections/CTASection";
 
 export default function HomePage() {
@@ -14,11 +13,10 @@ export default function HomePage() {
             <HeroSection />
             <StatsSection />
             <HowItWorksSection />
+            <ShowcaseSection />
             <FeaturesSection />
-            <TestimonialSection />
             <PricingSection />
             <FAQSection />
-            <ContactSection />
             <CTASection />
         </>
     );

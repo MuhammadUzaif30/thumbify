@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { loginPath } from "../configs/authRedirect";
 import { motion } from "motion/react";
 import toast from "react-hot-toast";
 import { CheckCircle2Icon, CreditCardIcon, ExternalLinkIcon, Loader2Icon, SparklesIcon } from "lucide-react";
@@ -31,7 +32,7 @@ const statusLabel: Record<string, string> = {
 };
 
 export default function Billing() {
-    const { isLoggedIn, user, setUser } = useAuth();
+    const { isLoggedIn, authLoading, user, setUser } = useAuth();
     const { usage, refresh: refreshUsage } = useUsage();
     const [searchParams, setSearchParams] = useSearchParams();
     const [billing, setBilling] = useState<BillingInfo | null>(null);
@@ -53,9 +54,10 @@ export default function Billing() {
     }, []);
 
     useEffect(() => {
+        if (authLoading) return;
         if (isLoggedIn) loadBilling();
         else setLoading(false);
-    }, [isLoggedIn, loadBilling]);
+    }, [isLoggedIn, authLoading, loadBilling]);
 
     // After checkout, Stripe tells our server about the payment via a webhook, which can
     // take a few seconds. Poll until the new plan shows up.
@@ -99,7 +101,7 @@ export default function Billing() {
                 <SoftBackdop />
                 <div className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
                     <h1 className="text-2xl font-medium">Please log in to see your billing</h1>
-                    <Link to="/login" className="mt-6 rounded-full bg-pink-600 px-6 py-2.5 transition hover:bg-pink-700">Login</Link>
+                    <Link to={loginPath("/billing")} className="mt-6 rounded-full bg-pink-600 px-6 py-2.5 transition hover:bg-pink-700">Log in</Link>
                 </div>
             </>
         );

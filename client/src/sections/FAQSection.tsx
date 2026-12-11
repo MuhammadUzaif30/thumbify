@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronDownIcon } from "lucide-react";
+import { Link } from "react-router-dom";
 import SectionTitle from "../components/SectionTitle";
 
 const faqs = [
@@ -75,6 +76,11 @@ export default function FAQSection() {
                     );
                 })}
             </div>
+
+            <p className="mt-8 text-center text-sm text-slate-400">
+                Still have a question?{" "}
+                <Link to="/contact" className="text-pink-400 hover:text-pink-300 hover:underline">Send us a message</Link>
+            </p>
         </section>
     );
 }
